@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sitemap Generator</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Browser-based XML sitemap generator. No server crawling." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #080c14;
+            --bg2: #0d1320;
+            --bg3: #111827;
+            --border: rgba(99, 179, 237, .12);
+            --border-h: rgba(99, 179, 237, .28);
+            --accent: #38bdf8;
+            --accent2: #818cf8;
+            --glow: rgba(56, 189, 248, .18);
+            --success: #34d399;
+            --warn: #fbbf24;
+            --error: #f87171;
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --text3: #64748b;
+            --card: rgba(17, 24, 39, .7);
+            --r: 14px;
+            --rsm: 8px;
+        }
+
+        [data-theme="light"] {
+            --bg: #f0f4f8;
+            --bg2: #e2e8f0;
+            --bg3: #ffffff;
+            --border: rgba(71, 130, 180, .15);
+            --border-h: rgba(71, 130, 180, .4);
+            --accent: #0284c7;
+            --accent2: #6366f1;
+            --glow: rgba(2, 132, 199, .12);
+            --success: #059669;
+            --warn: #d97706;
+            --error: #dc2626;
+            --text: #0f172a;
+            --text2: #475569;
+            --text3: #94a3b8;
+            --card: rgba(255, 255, 255, .8);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background .3s, color .3s;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: linear-gradient(rgba(56, 189, 248, .03) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, .03) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+
+        [data-theme="light"] body::before {
+            background-image: linear-gradient(rgba(2, 132, 199, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(2, 132, 199, .04) 1px, transparent 1px);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        /* Theme toggle */
+        .topbar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .theme-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 13px;
+            color: var(--text2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .2s;
+            backdrop-filter: blur(12px);
+        }
+
+        .theme-btn:hover {
+            border-color: var(--border-h);
+            color: var(--text);
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, .1);
+            border: 1px solid rgba(56, 189, 248, .25);
+            border-radius: 999px;
+            padding: 4px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            letter-spacing: .04em;
+            margin-bottom: 18px;
+        }
+
+        [data-theme="light"] .badge {
+            background: rgba(2, 132, 199, .08);
+            border-color: rgba(2, 132, 199, .2);
+        }
+
+        .badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1)
+            }
+
+            50% {
+                opacity: .4;
+                transform: scale(.7)
+            }
+        }
+
+        .header h1 {
+            font-size: clamp(26px, 5vw, 40px);
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--text) 0%, var(--text2) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--text2);
+            font-size: 14px;
+            max-width: 480px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: rgba(56, 189, 248, .07);
+            border: 1px solid rgba(56, 189, 248, .2);
+            border-radius: var(--rsm);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 12.5px;
+            color: var(--text2);
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            line-height: 1.5;
+        }
+
+        [data-theme="light"] .disclaimer {
+            background: rgba(2, 132, 199, .06);
+            border-color: rgba(2, 132, 199, .2);
+        }
+
+        .disclaimer-icon {
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Card */
+        .card {
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 24px;
+            margin-bottom: 16px;
+            transition: border-color .25s;
+            animation: fadeUp .4s ease both;
+        }
+
+        .card:hover {
+            border-color: var(--border-h);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .card:nth-child(2) {
+            animation-delay: .05s
+        }
+
+        .card:nth-child(3) {
+            animation-delay: .1s
+        }
+
+        /* Input area */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .url-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .url-icon {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text3);
+            pointer-events: none;
+        }
+
+        #urlInput {
+            width: 100%;
+            background: rgba(0, 0, 0, .3);
+            border: 1px solid var(--border);
+            border-radius: var(--rsm);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            padding: 13px 13px 13px 40px;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        [data-theme="light"] #urlInput {
+            background: rgba(255, 255, 255, .6);
+        }
+
+        #urlInput::placeholder {
+            color: var(--text3);
+        }
+
+        #urlInput:focus {
+            border-color: var(--border-h);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 13px 22px;
+            border-radius: var(--rsm);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all .2s;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            color: #fff;
+            box-shadow: 0 4px 18px rgba(14, 165, 233, .25);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 4px 26px rgba(14, 165, 233, .45);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: rgba(248, 113, 113, .12);
+            color: var(--error);
+            border: 1px solid rgba(248, 113, 113, .3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(248, 113, 113, .2);
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, .05);
+            color: var(--text2);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, .09);
+            color: var(--text);
+        }
+
+        [data-theme="light"] .btn-ghost {
+            background: rgba(0, 0, 0, .04);
+        }
+
+        .btn-success {
+            background: rgba(52, 211, 153, .12);
+            color: var(--success);
+            border: 1px solid rgba(52, 211, 153, .3);
+        }
+
+        .btn-success:hover {
+            background: rgba(52, 211, 153, .2);
+        }
+
+        /* Options */
+        .options-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .opt {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text2);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .opt input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .depth-wrap {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            color: var(--text2);
+            margin-left: auto;
+        }
+
+        select.ctrl {
+            background: rgba(0, 0, 0, .3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 13px;
+            padding: 4px 8px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        [data-theme="light"] select.ctrl {
+            background: rgba(255, 255, 255, .6);
+        }
+
+        /* Settings panel */
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .settings-toggle h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .settings-body {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height .3s ease;
+        }
+
+        .settings-body.open {
+            max-height: 500px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            padding-top: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .field input[type="number"],
+        .field input[type="text"] {
+            background: rgba(0, 0, 0, .3);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 13px;
+            padding: 8px 10px;
+            outline: none;
+            transition: border-color .2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        [data-theme="light"] .field input {
+            background: rgba(255, 255, 255, .6);
+        }
+
+        .field input:focus {
+            border-color: var(--border-h);
+        }
+
+        /* Progress */
+        #progressSection {
+            display: none;
+        }
+
+        .prog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .prog-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text2);
+        }
+
+        .prog-pct {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .prog-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        [data-theme="light"] .prog-track {
+            background: rgba(0, 0, 0, .08);
+        }
+
+        .prog-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #0ea5e9, #818cf8);
+            width: 0%;
+            transition: width .4s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, .5);
+        }
+
+        /* ETA bar */
+        .eta-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .eta-item {
+            font-size: 12px;
+            color: var(--text3);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .eta-val {
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .stat {
+            background: rgba(0, 0, 0, .25);
+            border: 1px solid var(--border);
+            border-radius: var(--rsm);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        [data-theme="light"] .stat {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+        }
+
+        .stat-val.c-accent {
+            color: var(--accent);
+        }
+
+        .stat-val.c-success {
+            color: var(--success);
+        }
+
+        .stat-val.c-warn {
+            color: var(--warn);
+        }
+
+        .stat-val.c-purple {
+            color: var(--accent2);
+        }
+
+        .stat-lbl {
+            font-size: 10.5px;
+            font-weight: 500;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        /* Log */
+        .log {
+            background: rgba(0, 0, 0, .35);
+            border: 1px solid var(--border);
+            border-radius: var(--rsm);
+            padding: 10px 12px;
+            max-height: 100px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            line-height: 1.7;
+            color: var(--text3);
+        }
+
+        [data-theme="light"] .log {
+            background: rgba(0, 0, 0, .04);
+        }
+
+        .log::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .log::-webkit-scrollbar-thumb {
+            background: rgba(99, 179, 237, .2);
+            border-radius: 4px;
+        }
+
+        .ll.ok {
+            color: var(--success);
+        }
+
+        .ll.skip {
+            color: var(--text3);
+        }
+
+        .ll.info {
+            color: var(--accent);
+        }
+
+        .ll.err {
+            color: var(--error);
+        }
+
+        .ll.warn {
+            color: var(--warn);
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* XML Preview */
+        .xml-panel {
+            display: none;
+        }
+
+        .panel-hd {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .panel-hd h3 {
+            font-size: 14px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .chevron {
+            color: var(--text3);
+            font-size: 11px;
+            transition: transform .25s;
+        }
+
+        .panel-hd.open .chevron {
+            transform: rotate(180deg);
+        }
+
+        .panel-body {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height .35s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .panel-body.open {
+            max-height: 500px;
+        }
+
+        .xml-pre {
+            background: rgba(0, 0, 0, .4);
+            border: 1px solid var(--border);
+            border-radius: var(--rsm);
+            padding: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            line-height: 1.75;
+            color: #94a3b8;
+            overflow: auto;
+            max-height: 420px;
+            margin-top: 12px;
+            white-space: pre;
+            tab-size: 2;
+        }
+
+        [data-theme="light"] .xml-pre {
+            background: rgba(0, 0, 0, .03);
+            color: var(--text2);
+        }
+
+        .xml-pre::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        .xml-pre::-webkit-scrollbar-thumb {
+            background: rgba(99, 179, 237, .2);
+            border-radius: 4px;
+        }
+
+        .xml-pre .xt {
+            color: var(--accent);
+        }
+
+        .xml-pre .xa {
+            color: var(--accent2);
+        }
+
+        .xml-pre .xv {
+            color: var(--success);
+        }
+
+        .xml-pre .xc {
+            color: var(--text3);
+        }
+
+        /* Toast */
+        .toast-wrap {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--rsm);
+            padding: 11px 16px;
+            font-size: 13px;
+            color: var(--text);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .45);
+            animation: toast-in .25s ease both;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 300px;
+        }
+
+        .toast.success {
+            border-color: rgba(52, 211, 153, .4);
+        }
+
+        .toast.error {
+            border-color: rgba(248, 113, 113, .4);
+        }
+
+        @keyframes toast-in {
+            from {
+                opacity: 0;
+                transform: translateX(18px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255, 255, 255, .2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .65s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @media(max-width:560px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            .depth-wrap {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="topbar">
+            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 Karanlık Mod</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <div class="badge">XML Sitemap Generator</div>
+            <h1>Sitemap Generator</h1>
+            <p>Web sitenizi tarayarak Google, Bing ve diğer arama motorları için XML sitemap oluşturun.</p>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer">
+            <span class="disclaimer-icon">🛡️</span>
+            <span><strong>Tamamen Güvenli:</strong> Bu araç yalnızca tarayıcınızda çalışır. Sunucularımız hiçbir siteyi
+                taramaz; tüm istekler sizin IP adresinizden, tarayıcınız aracılığıyla gönderilir.</span>
+        </div>
+
+        <!-- Input Card -->
+        <div class="card">
+            <div class="input-group">
+                <div class="url-wrapper">
+                    <span class="url-icon">🌐</span>
+                    <input id="urlInput" type="url" placeholder="https://example.com" autocomplete="off"
+                        spellcheck="false" />
+                </div>
+                <button id="startBtn" class="btn btn-primary" onclick="startCrawl()"><span>Tara</span></button>
+                <button id="stopBtn" class="btn btn-danger" onclick="stopCrawl()" style="display:none">Durdur</button>
+            </div>
+
+            <div class="options-row">
+                <label class="opt"><input type="checkbox" id="optSubdomain" checked /> Subdomain dahil</label>
+                <label class="opt"><input type="checkbox" id="optImages" checked /> Görseller</label>
+                <label class="opt"><input type="checkbox" id="optVideos" checked /> Videolar</label>
+                <label class="opt"><input type="checkbox" id="optRobots" checked /> robots.txt</label>
+                <label class="opt"><input type="checkbox" id="optHreflang" checked /> Hreflang</label>
+                <label class="opt"><input type="checkbox" id="optCanonical" checked /> Canonical</label>
+                <label class="opt"><input type="checkbox" id="optSeoParams" /> SEO params (?tag=)</label>
+                <div class="depth-wrap">
+                    <span>Derinlik:</span>
+                    <select id="maxDepth" class="ctrl">
+                        <option value="2">2</option>
+                        <option value="3" selected>3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="99">Sınırsız</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Card -->
+        <div class="card" style="padding:16px 24px;">
+            <div class="settings-toggle" onclick="toggleSettings()">
+                <h3>⚙️ Gelişmiş Ayarlar</h3>
+                <span id="settingsChevron" class="chevron">▼</span>
+            </div>
+            <div class="settings-body" id="settingsBody">
+                <div class="settings-grid">
+                    <div class="field">
+                        <label>Maks. URL Sayısı</label>
+                        <input type="number" id="cfgMaxUrls" value="2000" min="100" max="50000" />
+                    </div>
+                    <div class="field">
+                        <label>Paralel İstek (Concurrency)</label>
+                        <input type="number" id="cfgConcurrency" value="3" min="1" max="8" />
+                    </div>
+                    <div class="field">
+                        <label>Zaman Aşımı (ms)</label>
+                        <input type="number" id="cfgTimeout" value="12000" min="3000" max="30000" />
+                    </div>
+                    <div class="field">
+                        <label>Ek SEO Param (virgülle)</label>
+                        <input type="text" id="cfgSeoParams" value="tag,category,lang" placeholder="tag,category" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Card -->
+        <div class="card" id="progressSection">
+            <div class="prog-header">
+                <span class="prog-label" id="progLabel">Başlatılıyor…</span>
+                <span class="prog-pct" id="progPct">0%</span>
+            </div>
+            <div class="prog-track">
+                <div class="prog-fill" id="progBar"></div>
+            </div>
+
+            <div class="eta-row">
+                <div class="eta-item">⏱ ETA: <span class="eta-val" id="etaVal">–</span></div>
+                <div class="eta-item">🚀 Hız: <span class="eta-val" id="speedVal">–</span></div>
+                <div class="eta-item">⏳ Süre: <span class="eta-val" id="elapsedVal">0s</span></div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-val c-accent" id="statUrls">0</div>
+                    <div class="stat-lbl">URL</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val c-success" id="statImages">0</div>
+                    <div class="stat-lbl">Görsel</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val c-warn" id="statVideos">0</div>
+                    <div class="stat-lbl">Video</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val c-purple" id="statSkipped">0</div>
+                    <div class="stat-lbl">Atlanan</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val" id="statQueue">0</div>
+                    <div class="stat-lbl">Kuyruk</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-val c-warn" id="statCors">0</div>
+                    <div class="stat-lbl">CORS</div>
+                </div>
+            </div>
+
+            <div class="log" id="statusLog"></div>
+
+            <div class="actions-row" id="actionsRow" style="display:none;">
+                <button class="btn btn-success" onclick="downloadXml()">⬇ Download XML</button>
+                <button class="btn btn-ghost" onclick="copyXml()">📋 Panoya Kopyala</button>
+            </div>
+        </div>
+
+        <!-- XML Preview -->
+        <div class="card xml-panel" id="xmlPanel">
+            <div class="panel-hd" id="panelHd" onclick="togglePanel()">
+                <h3>📄 XML Önizleme</h3>
+                <span id="xmlMeta" style="font-size:12px;color:var(--text3)"></span>
+                <span class="chevron">▼</span>
+            </div>
+            <div class="panel-body" id="panelBody">
+                <div class="xml-pre" id="xmlPreview"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <script>
+        /* =====================================================================
+           SITEMAP GENERATOR — Client-side only, browser-based crawling
+           All fetch requests originate from the USER's browser, never from
+           the host server. No backend, proxy, or server-side crawling.
+           ===================================================================== */
+
+        // ── Configuration ─────────────────────────────────────────────────────
+        let CFG = { maxUrls: 2000, concurrency: 3, timeout: 12000, seoParams: ['tag', 'category', 'lang'] };
+
+        const SKIP_EXT = /\.(css|js|json|xml|rss|atom|svg|woff2?|ttf|otf|eot|map|ico|gz|zip|tar|pdf|doc[x]?|xls[x]?|ppt[x]?|txt|csv|apk|ipa|dmg|exe)(\?.*)?$/i;
+        const IMG_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|tiff?)(\?.*)?$/i;
+        const VIDEO_EXT = /\.(mp4|webm|ogg|ogv|mov|avi|mkv)(\?.*)?$/i;
+        const BLOG_RE = /\/(blog|yazi|post|makale|haber|article|news|insights|updates)(\/|$)/i;
+
+        // ── State ──────────────────────────────────────────────────────────────
+        let abortFlag = false, generatedXml = '', robotsRules = null;
+        let crawlState = null, crawlStartTime = 0, lastVisitedCount = 0, lastSpeedCheck = 0;
+
+        // ── DOM Refs ───────────────────────────────────────────────────────────
+        const $ = id => document.getElementById(id);
+        const urlInput = $('urlInput'), startBtn = $('startBtn'), stopBtn = $('stopBtn');
+        const progressSection = $('progressSection'), progLabel = $('progLabel'), progPct = $('progPct');
+        const progBar = $('progBar'), statUrls = $('statUrls'), statImages = $('statImages');
+        const statVideos = $('statVideos'), statSkipped = $('statSkipped'), statQueue = $('statQueue');
+        const statCors = $('statCors'), statusLog = $('statusLog'), actionsRow = $('actionsRow');
+        const xmlPanel = $('xmlPanel'), xmlPreview = $('xmlPreview'), xmlMeta = $('xmlMeta');
+        const etaVal = $('etaVal'), speedVal = $('speedVal'), elapsedVal = $('elapsedVal');
+
+        // ── Theme ──────────────────────────────────────────────────────────────
+        function toggleTheme() {
+            const html = document.documentElement;
+            const dark = html.dataset.theme === 'dark';
+            html.dataset.theme = dark ? 'light' : 'dark';
+            $('themeBtn').textContent = dark ? '🌙 Karanlık Mod' : '☀️ Aydınlık Mod';
+        }
+
+        // ── Settings toggle ────────────────────────────────────────────────────
+        function toggleSettings() {
+            const body = $('settingsBody'), ch = $('settingsChevron');
+            const open = body.classList.toggle('open');
+            ch.style.transform = open ? 'rotate(180deg)' : '';
+        }
+
+        // ── URL Helpers ────────────────────────────────────────────────────────
+        function normalizeUrl(raw, base, opts) {
+            try {
+                let u = new URL(raw, base);
+                u.hash = '';
+                u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+
+                // Filter tracking params
+                const keep = [];
+                for (const [k, v] of [...u.searchParams.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+                    if (/^utm_|^gclid|^fbclid|^ref$|^source$/i.test(k)) continue;
+                    if (opts?.allowSeoParams && opts.seoParamList.includes(k)) { keep.push([k, v]); continue; }
+                    if (!opts?.allowSeoParams && opts?.seoParamList.includes(k)) { keep.push([k, v]); continue; }
+                    // keep normal params that are not tracking
+                    if (!/^(tag|category|lang|page|p|q|s|id)$/i.test(k)) continue;
+                    keep.push([k, v]);
+                }
+                u.search = keep.length ? '?' + keep.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&') : '';
+                return u.href;
+            } catch { return null; }
+        }
+
+        function isSameDomain(urlStr, baseHost, allowSub) {
+            try {
+                const h = new URL(urlStr).hostname;
+                return h === baseHost || (allowSub && h.endsWith('.' + baseHost));
+            } catch { return false; }
+        }
+
+        function shouldSkip(urlStr) {
+            try { return SKIP_EXT.test(new URL(urlStr).pathname); } catch { return true; }
+        }
+
+        function isRobotsAllowed(urlStr) {
+            if (!robotsRules) return true;
+            const path = new URL(urlStr).pathname;
+            return !robotsRules.disallow.some(re => re.test(path));
+        }
+
+        function getDepth(urlStr, baseUrl) {
+            try {
+                const path = new URL(urlStr).pathname.replace(/^\//, '').replace(/\/$/, '');
+                return path ? path.split('/').length : 0;
+            } catch { return 99; }
+        }
+
+        function guessChangefreq(url) {
+            if (BLOG_RE.test(url)) return 'weekly';
+            if (/^https?:\/\/[^/]+\/?$/.test(url)) return 'daily';
+            return 'monthly';
+        }
+
+        function getPriority(depth) {
+            return depth === 0 ? '1.0' : depth === 1 ? '0.8' : '0.6';
+        }
+
+        function xmlEsc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+        }
+
+        // ── Fetch ──────────────────────────────────────────────────────────────
+        function fetchWithTimeout(url, ms) {
+            const ctrl = new AbortController();
+            const id = setTimeout(() => ctrl.abort(), ms);
+            return fetch(url, { signal: ctrl.signal, headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' } }).finally(() => clearTimeout(id));
+        }
+
+        // ── Robots parser ──────────────────────────────────────────────────────
+        async function parseRobots(base) {
+            try {
+                const r = await fetchWithTimeout(new URL('/robots.txt', base).href, CFG.timeout);
+                if (!r.ok) return null;
+                const lines = (await r.text()).split('\n');
+                let inUA = false; const disallow = [];
+                for (let line of lines) {
+                    line = line.replace(/#.*$/, '').trim();
+                    if (!line) { inUA = false; continue; }
+                    const [field, ...rest] = line.split(':');
+                    const key = field.trim().toLowerCase(), val = rest.join(':').trim();
+                    if (key === 'user-agent') inUA = val === '*' || val.toLowerCase().includes('bot');
+                    if (inUA && key === 'disallow' && val) {
+                        const esc = val.replace(/[.*+?^${}()|[\]\\]/g, c => c === '*' ? '.*' : '\\' + c);
+                        disallow.push(new RegExp('^' + esc));
+                    }
+                }
+                return { disallow };
+            } catch { return null; }
+        }
+
+        // ── DOM Extraction ─────────────────────────────────────────────────────
+        function extractImages(doc, pageUrl) {
+            const imgs = new Set();
+            doc.querySelectorAll('img[src]').forEach(el => { try { imgs.add(new URL(el.getAttribute('src'), pageUrl).href); } catch { } });
+            doc.querySelectorAll('img[srcset],source[srcset]').forEach(el => {
+                (el.getAttribute('srcset') || '').split(',').forEach(p => { const u = p.trim().split(/\s+/)[0]; if (u) { try { imgs.add(new URL(u, pageUrl).href); } catch { } } });
+            });
+            doc.querySelectorAll('[style]').forEach(el => {
+                const m = (el.getAttribute('style') || '').match(/background(?:-image)?\s*:\s*url\(['"]?([^'")\s]+)['"]?\)/i);
+                if (m) { try { imgs.add(new URL(m[1], pageUrl).href); } catch { } }
+            });
+            return [...imgs].filter(u => !u.startsWith('data:'));
+        }
+
+        function extractVideos(doc, pageUrl) {
+            const vids = [];
+            doc.querySelectorAll('video').forEach(v => {
+                const src = [...v.querySelectorAll('source')].map(s => { try { return new URL(s.getAttribute('src') || '', pageUrl).href; } catch { return null; } }).filter(Boolean)[0];
+                if (src) vids.push({ src, thumbnail: v.getAttribute('poster') || '', title: v.getAttribute('title') || 'Video', description: '' });
+            });
+            return vids;
+        }
+
+        function extractHreflang(doc) {
+            const out = [];
+            doc.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el => {
+                const lang = el.getAttribute('hreflang'), href = el.getAttribute('href');
+                if (lang && href) out.push({ lang, href });
+            });
+            return out;
+        }
+
+        function getCanonical(doc, pageUrl) {
+            const el = doc.querySelector('link[rel="canonical"]');
+            if (el) { try { return new URL(el.getAttribute('href') || '', pageUrl).href; } catch { } }
+            return null;
+        }
+
+        function isNoindex(doc) {
+            const m = doc.querySelector('meta[name="robots"]');
+            return m ? /noindex/i.test(m.getAttribute('content') || '') : false;
+        }
+
+        function extractLinks(doc, pageUrl) {
+            const links = [];
+            doc.querySelectorAll('a[href]').forEach(el => {
+                const href = el.getAttribute('href') || '';
+                if (!href || /^(mailto:|tel:|javascript:|#)/i.test(href)) return;
+                try { links.push(new URL(href, pageUrl).href); } catch { }
+            });
+            return links;
+        }
+
+        // ── Logging & Stats ────────────────────────────────────────────────────
+        function log(text, type = '') {
+            const d = document.createElement('div');
+            d.className = 'll' + (type ? ' ' + type : '');
+            d.textContent = '› ' + text;
+            statusLog.appendChild(d);
+            statusLog.scrollTop = statusLog.scrollHeight;
+            while (statusLog.children.length > 100) statusLog.removeChild(statusLog.firstChild);
+        }
+
+        function updateStats(s) {
+            statUrls.textContent = s.visited.size;
+            statImages.textContent = s.totalImages;
+            statVideos.textContent = s.totalVideos;
+            statSkipped.textContent = s.skipped;
+            statQueue.textContent = s.queue.length + s.active;
+            statCors.textContent = s.corsErrors;
+        }
+
+        function updateProgress(s) {
+            const total = s.visited.size + s.queue.length + s.active;
+            const pct = total === 0 ? 0 : Math.min(99, Math.round((s.visited.size / total) * 100));
+            progBar.style.width = pct + '%';
+            progPct.textContent = pct + '%';
+
+            const now = Date.now();
+            const elapsed = Math.round((now - crawlStartTime) / 1000);
+            elapsedVal.textContent = elapsed < 60 ? elapsed + 's' : Math.floor(elapsed / 60) + 'm ' + (elapsed % 60) + 's';
+
+            if (now - lastSpeedCheck > 2000) {
+                const rate = Math.round((s.visited.size - lastVisitedCount) / ((now - lastSpeedCheck) / 1000));
+                speedVal.textContent = rate + ' URL/s';
+                if (rate > 0 && s.queue.length > 0) {
+                    const eta = Math.round(s.queue.length / rate);
+                    etaVal.textContent = eta < 60 ? eta + 's' : Math.floor(eta / 60) + 'm ' + (eta % 60) + 's';
+                } else { etaVal.textContent = s.queue.length === 0 ? '–' : '…'; }
+                lastVisitedCount = s.visited.size;
+                lastSpeedCheck = now;
+            }
+        }
+
+        // ── Core Crawler ───────────────────────────────────────────────────────
+        async function startCrawl() {
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) { showToast('Bir URL girin.', 'error'); return; }
+
+            let startUrl;
+            try {
+                startUrl = new URL(rawUrl.startsWith('http') ? rawUrl : 'https://' + rawUrl);
+                startUrl.hash = '';
+                startUrl.pathname = startUrl.pathname.replace(/\/+$/, '') || '/';
+            } catch { showToast('Geçersiz URL', 'error'); return; }
+
+            // Read config
+            CFG.maxUrls = Math.max(100, parseInt($('cfgMaxUrls').value) || 2000);
+            CFG.concurrency = Math.min(8, Math.max(1, parseInt($('cfgConcurrency').value) || 3));
+            CFG.timeout = Math.max(3000, parseInt($('cfgTimeout').value) || 12000);
+            const seoParamStr = $('cfgSeoParams').value || '';
+            CFG.seoParams = seoParamStr.split(',').map(s => s.trim()).filter(Boolean);
+
+            const opts = {
+                baseUrl: startUrl.origin,
+                baseHostname: startUrl.hostname,
+                allowSubdomain: $('optSubdomain').checked,
+                captureImages: $('optImages').checked,
+                captureVideos: $('optVideos').checked,
+                captureHreflang: $('optHreflang').checked,
+                checkCanonical: $('optCanonical').checked,
+                maxDepth: parseInt($('maxDepth').value),
+                allowSeoParams: $('optSeoParams').checked,
+                seoParamList: CFG.seoParams
+            };
+
+            abortFlag = false; generatedXml = '';
+            statusLog.innerHTML = ''; xmlPreview.textContent = '';
+            actionsRow.style.display = 'none'; xmlPanel.style.display = 'none';
+            startBtn.disabled = true; stopBtn.style.display = '';
+            progressSection.style.display = 'block'; progLabel.textContent = 'Başlatılıyor…';
+            progBar.style.width = '0%'; progPct.textContent = '0%';
+            etaVal.textContent = '–'; speedVal.textContent = '–'; elapsedVal.textContent = '0s';
+            crawlStartTime = Date.now(); lastVisitedCount = 0; lastSpeedCheck = Date.now();
+
+            crawlState = {
+                queue: [{ url: startUrl.href, depth: 0 }],
+                visited: new Set(), skipped: 0, active: 0, results: [],
+                totalImages: 0, totalVideos: 0, corsErrors: 0, tagCounts: new Map()
+            };
+            updateStats(crawlState);
+
+            if (opts.checkRobots !== false && $('optRobots').checked) {
+                log('robots.txt denetleniyor…', 'info');
+                robotsRules = await parseRobots(opts.baseUrl);
+                log(robotsRules ? `robots.txt: ${robotsRules.disallow.length} kural` : 'robots.txt bulunamadı', 'skip');
+            } else { robotsRules = null; }
+
+            if (abortFlag) { finalize(crawlState); return; }
+            progLabel.textContent = 'Taranıyor…';
+
+            await runQueue(crawlState, opts);
+
+            progLabel.textContent = abortFlag ? 'Tarama durduruldu.' : 'Tarama tamamlandı.';
+            progBar.style.width = '100%'; progPct.textContent = '100%';
+            finalize(crawlState);
+        }
+
+        async function runQueue(state, opts) {
+            return new Promise(resolve => {
+                function tick() {
+                    while (state.active < CFG.concurrency && state.queue.length > 0 && !abortFlag) {
+                        const item = state.queue.shift();
+                        state.active++;
+                        processUrl(item, state, opts).then(() => {
+                            state.active--;
+                            updateStats(state);
+                            updateProgress(state);
+
+                            // Yield to browser using requestIdleCallback when available
+                            if (typeof requestIdleCallback !== 'undefined') {
+                                requestIdleCallback(tick, { timeout: 100 });
+                            } else {
+                                setTimeout(tick, 0);
+                            }
+                        });
+                    }
+                    if ((state.active === 0 && state.queue.length === 0) || abortFlag) resolve();
+                }
+                tick();
+            });
+        }
+
+        async function processUrl({ url, depth }, state, opts) {
+            if (abortFlag || state.visited.has(url) || state.visited.size >= CFG.maxUrls) return;
+            if (depth > opts.maxDepth) { state.skipped++; return; }
+
+            state.visited.add(url);
+
+            if (robotsRules && !isRobotsAllowed(url)) { state.skipped++; log('robots: ' + url, 'skip'); return; }
+            if (shouldSkip(url)) { state.skipped++; return; }
+
+            let resp;
+            try {
+                resp = await fetchWithTimeout(url, CFG.timeout);
+            } catch (e) {
+                // CORS errors and network failures
+                if (e.name === 'TypeError' || e.message?.includes('CORS') || e.message?.includes('Failed to fetch')) {
+                    state.corsErrors++;
+                    log('CORS/Ağ hatası: ' + url, 'warn');
+                } else if (e.name === 'AbortError') {
+                    log('timeout: ' + url, 'err');
+                } else {
+                    log('hata: ' + url, 'err');
+                }
+                state.skipped++; return;
+            }
+
+            if (!resp.ok) { state.skipped++; log(`${resp.status}: ${url}`, 'err'); return; }
+
+            const ct = resp.headers.get('content-type') || '';
+            if (!/html/i.test(ct)) { state.skipped++; return; }
+
+            if (/noindex/i.test(resp.headers.get('x-robots-tag') || '')) {
+                state.skipped++; log('noindex (header): ' + url, 'skip'); return;
+            }
+
+            const lastmod = (() => {
+                const lm = resp.headers.get('last-modified');
+                return lm ? new Date(lm).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+            })();
+
+            let html; try { html = await resp.text(); } catch { state.skipped++; return; }
+
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            if (isNoindex(doc)) { state.skipped++; log('noindex: ' + url, 'skip'); return; }
+
+            const canonical = opts.checkCanonical ? getCanonical(doc, url) : null;
+            if (canonical && canonical !== url) {
+                if (!state.visited.has(canonical) && isSameDomain(canonical, opts.baseHostname, opts.allowSubdomain))
+                    state.queue.push({ url: canonical, depth });
+                state.skipped++;
+                log('canonical → ' + canonical + ' (' + url + ')', 'skip');
+                return;
+            }
+
+            const images = opts.captureImages ? extractImages(doc, url) : [];
+            const videos = opts.captureVideos ? extractVideos(doc, url) : [];
+            const hreflang = opts.captureHreflang ? extractHreflang(doc) : [];
+            state.totalImages += images.length;
+            state.totalVideos += videos.length;
+
+            const urlDepth = getDepth(url, opts.baseUrl);
+            state.results.push({ url, lastmod, changefreq: guessChangefreq(url), priority: getPriority(urlDepth), images: images.slice(0, 200), videos: videos.slice(0, 20), hreflang });
+            log(url, 'ok');
+
+            // Enqueue links
+            for (const link of extractLinks(doc, url)) {
+                const n = normalizeUrl(link, url, opts);
+                if (!n || state.visited.has(n)) continue;
+                if (!isSameDomain(n, opts.baseHostname, opts.allowSubdomain)) continue;
+                if (shouldSkip(n)) continue;
+                if (link.includes('#')) continue;
+
+                // Tag count limit (max 5 per base path)
+                try {
+                    const u = new URL(n);
+                    if (u.searchParams.has('tag')) {
+                        const bk = u.origin + u.pathname;
+                        const cnt = state.tagCounts.get(bk) || 0;
+                        if (cnt >= 5) { state.skipped++; continue; }
+                        state.tagCounts.set(bk, cnt + 1);
+                    }
+                } catch { }
+
+                state.queue.push({ url: n, depth: depth + 1 });
+            }
+        }
+
+        function stopCrawl() {
+            abortFlag = true;
+            progLabel.textContent = 'Durduruluyor…';
+            stopBtn.disabled = true;
+            log('Tarama kullanıcı tarafından durduruldu.', 'info');
+        }
+
+        function finalize(state) {
+            startBtn.disabled = false;
+            stopBtn.style.display = 'none'; stopBtn.disabled = false;
+            if (!state.results.length) { log('Hiç URL bulunamadı.', 'err'); return; }
+            generatedXml = buildXml(state.results);
+            xmlPanel.style.display = 'block';
+            xmlPreview.innerHTML = syntaxHL(generatedXml);
+            const lines = generatedXml.split('\n').length;
+            xmlMeta.textContent = `${lines} satır · ${state.results.length} URL`;
+            actionsRow.style.display = 'flex';
+            log(`Tamamlandı! ${state.results.length} URL · ${state.totalImages} görsel · ${state.totalVideos} video · ${state.corsErrors} CORS hatası`, 'info');
+            showToast(`${state.results.length} URL ile sitemap hazır!`, 'success');
+        }
+
+        // ── XML Builder ────────────────────────────────────────────────────────
+        function buildXml(results) {
+            const L = [];
+            L.push('<?xml version="1.0" encoding="UTF-8"?>');
+            L.push('<urlset');
+            L.push('  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
+            L.push('  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+            L.push('  xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"');
+            L.push('  xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+            L.push('  xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"');
+            L.push('>'); L.push('');
+
+            for (const e of results) {
+                L.push('  <url>');
+                L.push('    <loc>' + xmlEsc(e.url) + '</loc>');
+                L.push('    <lastmod>' + e.lastmod + '</lastmod>');
+                L.push('    <changefreq>' + e.changefreq + '</changefreq>');
+                L.push('    <priority>' + e.priority + '</priority>');
+                for (const hl of e.hreflang) {
+                    L.push('    <xhtml:link rel="alternate" hreflang="' + xmlEsc(hl.lang) + '" href="' + xmlEsc(hl.href) + '" />');
+                }
+                for (const img of e.images) {
+                    L.push('    <image:image><image:loc>' + xmlEsc(img) + '</image:loc></image:image>');
+                }
+                for (const v of e.videos) {
+                    L.push('    <video:video>');
+                    if (v.thumbnail) L.push('      <video:thumbnail_loc>' + xmlEsc(v.thumbnail) + '</video:thumbnail_loc>');
+                    L.push('      <video:title>' + xmlEsc(v.title) + '</video:title>');
+                    if (v.description) L.push('      <video:description>' + xmlEsc(v.description) + '</video:description>');
+                    L.push('      <video:content_loc>' + xmlEsc(v.src) + '</video:content_loc>');
+                    L.push('      <video:publication_date>' + e.lastmod + '</video:publication_date>');
+                    L.push('    </video:video>');
+                }
+                L.push('  </url>'); L.push('');
+            }
+            L.push('</urlset>');
+            return L.join('\n');
+        }
+
+        function syntaxHL(xml) {
+            return xml.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/(&lt;\?xml[^?]*\?&gt;)/g, '<span class="xc">$1</span>')
+                .replace(/(&lt;\/[\w:]+&gt;)/g, '<span class="xt">$1</span>')
+                .replace(/(&lt;[\w:]+)((?:\s+[\w:]+="[^"]*")*)(\s*\/?)(&gt;)/g, (_, tag, attrs, sc, cl) => {
+                    const ha = attrs.replace(/([\w:]+)="([^"]*)"/g, '<span class="xa">$1</span>="<span class="xv">$2</span>"');
+                    return `<span class="xt">${tag}</span>${ha}${sc}<span class="xt">${cl}</span>`;
+                })
+                .replace(/(&lt;[\w:]+\s*\/&gt;)/g, '<span class="xt">$1</span>');
+        }
+
+        // ── Download / Copy ────────────────────────────────────────────────────
+        function downloadXml() {
+            if (!generatedXml) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([generatedXml], { type: 'application/xml' }));
+            a.download = 'sitemap.xml'; a.click();
+            URL.revokeObjectURL(a.href);
+            showToast('sitemap.xml indirildi!', 'success');
+        }
+
+        async function copyXml() {
+            if (!generatedXml) return;
+            try { await navigator.clipboard.writeText(generatedXml); showToast('Panoya kopyalandı!', 'success'); }
+            catch { showToast('Kopyalama başarısız.', 'error'); }
+        }
+
+        // ── Panel ──────────────────────────────────────────────────────────────
+        let panelOpen = false;
+        function togglePanel() {
+            panelOpen = !panelOpen;
+            $('panelBody').classList.toggle('open', panelOpen);
+            $('panelHd').classList.toggle('open', panelOpen);
+        }
+
+        // ── Toast ──────────────────────────────────────────────────────────────
+        function showToast(msg, type = '') {
+            const tc = $('toastWrap');
+            const t = document.createElement('div');
+            t.className = 'toast' + (type ? ' ' + type : '');
+            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+            t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+            tc.appendChild(t);
+            setTimeout(() => { t.style.animation = 'toast-in .25s ease reverse both'; setTimeout(() => t.remove(), 260); }, 3200);
+        }
+
+        // ── Enter key ─────────────────────────────────────────────────────────
+        urlInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !startBtn.disabled) startCrawl(); });
+    </script>
+</body>
+
+</html>
